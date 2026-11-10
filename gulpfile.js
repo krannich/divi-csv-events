@@ -12,6 +12,11 @@ const intoPluginDir = () => new Transform({
     objectMode: true,
     transform(file, _enc, cb) {
         file.path = path.join(file.base, PLUGIN_DIR, file.relative);
+        // gulp-zip stores the file mode from disk. Files with 600 locally become
+        // unreadable for the web server when the ZIP is extracted by hand (403 on CSS/JS).
+        if (file.stat) {
+            file.stat.mode = 0o100644;
+        }
         cb(null, file);
     },
 });
