@@ -111,26 +111,22 @@ class IcsFeed {
         $modified = $source instanceof \WP_Post ? $source->post_modified_gmt : '';
         $dtstamp  = new \DateTimeImmutable( $modified && '0000-00-00 00:00:00' !== $modified ? $modified : '2000-01-01 00:00:00', new \DateTimeZone( 'UTC' ) );
 
-        $cache_key = 'dcsve_ics_' . md5( (string) wp_json_encode( [ $csv_url, $post_id, $n, $name, wp_date( 'Y-m' ), $modified ] ) );
-        $ics       = get_transient( $cache_key );
-
-        if ( ! is_string( $ics ) ) {
-            $events = null === $csv
-                ? CsvParser::parseUrl( $csv_url, 'all', 0, true, 1 )
-                : CsvParser::parseString( $csv, 'all', 0, true, 1 );
-            if ( isset( $events['error'] ) ) {
-                return self::text( (string) $events['error'], 400 );
-            }
-
-            $ics = IcsBuilder::build(
-                IcsBuilder::filter_from_month( $events, wp_date( 'Y-m-d' ) ),
-                '' !== $name ? $name : (string) get_bloginfo( 'name' ),
-                (string) wp_parse_url( home_url(), PHP_URL_HOST ),
-                wp_timezone(),
-                $dtstamp
-            );
-            set_transient( $cache_key, $ics, self::CACHE_SECONDS );
+        // No transient for the ICS itself: CsvParser already caches the parse, and a
+        // cache keyed by the free-form `name` would let anyone fill wp_options.
+        $events = null === $csv
+            ? CsvParser::parseUrl( $csv_url, 'all', 0, true, 1 )
+            : CsvParser::parseString( $csv, 'all', 0, true, 1 );
+        if ( isset( $events['error'] ) ) {
+            return self::text( (string) $events['error'], 400 );
         }
+
+        $ics = IcsBuilder::build(
+            IcsBuilder::filter_from_month( $events, wp_date( 'Y-m-d' ) ),
+            '' !== $name ? $name : (string) get_bloginfo( 'name' ),
+            (string) wp_parse_url( home_url(), PHP_URL_HOST ),
+            wp_timezone(),
+            $dtstamp
+        );
 
         return new \WP_REST_Response( $ics, 200, [
             'Content-Type'        => 'text/calendar; charset=utf-8',

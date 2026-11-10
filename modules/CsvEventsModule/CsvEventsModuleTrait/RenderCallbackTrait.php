@@ -654,9 +654,6 @@ trait RenderCallbackTrait {
 	}
 
 	/**
-	 * Customizer logo first, Divi theme logo as fallback.
-	 */
-	/**
 	 * Feed URL for the calendar subscription, or null when this instance has none
 	 * (no source, CSV outside the Media Library, paste block not in a public post's
 	 * content, e.g. in a Theme Builder layout).
@@ -681,6 +678,9 @@ trait RenderCallbackTrait {
 			. esc_html__( 'Google Kalender', 'divi-csv-events' ) . '</a>';
 	}
 
+	/**
+	 * Customizer logo first, Divi theme logo as fallback.
+	 */
 	private static function site_logo_url(): string {
 		$logo_id = (int) get_theme_mod( 'custom_logo' );
 		if ( $logo_id ) {
