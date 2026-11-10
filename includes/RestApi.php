@@ -4,8 +4,9 @@
  *
  * GET  /divi-csv-events/v1/events?csv_url=...  (public; attachment-only)
  * POST /divi-csv-events/v1/events              (authenticated; csv_content body)
+ * GET  /divi-csv-events/v1/ics                 (public; calendar feed, see IcsFeed)
  *
- * Used by the Visual Builder for live preview.
+ * The events routes are used by the Visual Builder for live preview.
  *
  * @package DiviCsvEvents\Includes
  * @since 1.0.0
@@ -51,7 +52,37 @@ add_action( 'rest_api_init', function () {
             ],
         ],
     ] );
+
+    // Calendar subscription feed (text/calendar).
+    register_rest_route( 'divi-csv-events/v1', IcsFeed::ROUTE, [
+        'methods'             => 'GET',
+        'callback'            => [ IcsFeed::class, 'rest_get_ics' ],
+        'permission_callback' => '__return_true',
+        'args'                => [
+            'csv_url' => [
+                'type'              => 'string',
+                'sanitize_callback' => 'esc_url_raw',
+                'validate_callback' => static function ( $value, $request, $param ) {
+                    return '' === $value ? true : validate_csv_url( $value, $request, $param );
+                },
+            ],
+            'post_id' => [
+                'type'              => 'integer',
+                'sanitize_callback' => 'absint',
+            ],
+            'n'       => [
+                'type'              => 'integer',
+                'sanitize_callback' => 'absint',
+            ],
+            'name'    => [
+                'type'              => 'string',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+        ],
+    ] );
 } );
+
+add_filter( 'rest_pre_serve_request', [ IcsFeed::class, 'serve_raw' ], 10, 3 );
 
 /**
  * Shared filter-related args used by both routes.
