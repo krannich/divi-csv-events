@@ -1,7 +1,7 @@
 # English (US) translation for Divi CSV Events.
 msgid ""
 msgstr ""
-"Project-Id-Version: Divi CSV Events 1.7.0\n"
+"Project-Id-Version: Divi CSV Events 1.8.0\n"
 "POT-Creation-Date: 2026-09-11 20:33+0200\n"
 "PO-Revision-Date: 2026-09-11 20:33+0200\n"
 "Last-Translator: \n"
@@ -263,4 +263,20 @@ msgstr ""
 
 #: modules/CsvEventsModule/CsvEventsModuleTrait/RenderCallbackTrait.php:179
 msgid "Please upload a CSV file."
+msgstr ""
+
+#: modules/CsvEventsModule/CsvEventsModuleTrait/RenderCallbackTrait.php:679
+msgid "Kalender abonnieren"
+msgstr "Subscribe to Calendar"
+
+#: modules/CsvEventsModule/CsvEventsModuleTrait/RenderCallbackTrait.php:681
+msgid "Google Kalender"
+msgstr "Google Calendar"
+
+#: includes/IcsFeed.php:100 includes/IcsFeed.php:104
+msgid "Calendar not found."
+msgstr ""
+
+#: includes/IcsFeed.php:108
+msgid "Either csv_url or post_id and n are required."
 msgstr ""

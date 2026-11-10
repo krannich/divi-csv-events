@@ -192,6 +192,10 @@ Feld „Table Layout“ in der Display-Gruppe: „Table“ (Default, scrollt bei
 
 Display-Gruppe: „Show Print Button“ (Default aus), „Print Button Position“ (oben bei den Filtern, unten unter den Terminen, oder beides) und „Print View“ (Tabelle, Liste, Kacheln; Default Tabelle). Der Button öffnet ein neues Fenster mit der **aktuell gefilterten Auswahl**, vergangene Termine werden immer entfernt, und startet den Browser-Druckdialog. Kein PDF-Export. Das Druckdokument lädt das Plugin-CSS und ergänzt A4-Print-CSS (11 px Grundschrift, `@page A4 15mm`, kein Umbruch innerhalb einer Zeile/Karte, Link-Buttons ausgeblendet, Farben schwarz). Überschrift des Moduls als Titel, darunter Zeitraum und „Stand: Datum“. Welche Felder gedruckt werden, steuern eigene Toggles („Print: Site Logo/Site Title/Weekday/Time/Location/Description/Month Headings/Table Header/Link URL“), unabhängig von den Bildschirm-Toggles; Links erscheinen im Druck als Klartext-URL, standardmäßig aus.
 
+## Kalender-Abo (v1.8.0+)
+
+Display-Gruppe: „Show Calendar Subscription“ (Default aus) zeigt unten die Buttons „Kalender abonnieren“ (webcal, Apple/Outlook) und „Google Kalender“, neben einem unten stehenden Druck-Button. Bewusst Abo statt Download: Das Abo bleibt aktuell, wenn die CSV geändert wird, ein Download veraltet und erzeugt Dubletten. Das Abo enthält alle Termine ab dem 1. des aktuellen Monats (Entscheidung Dennis). Google aktualisiert abonnierte Kalender nur etwa alle 12–24 h. Funktioniert in File- und Paste-Mode, im Paste-Mode nicht in Theme-Builder-Layouts. Details: `docs/architektur.md` (4b), Spec `docs/superpowers/specs/2026-11-10-calendar-subscription-design.md`.
+
 Offen: Wie „nächstes Jahr“ eingebunden wird. Heute zeigt „Jahr“ das Kalenderjahr ab heute; `periodCount` 2 deckt dieses und nächstes Jahr ab, als Filter-Chip gibt es das noch nicht.
 
 ## Roadmap
@@ -208,8 +212,8 @@ Offen: Wie „nächstes Jahr“ eingebunden wird. Heute zeigt „Jahr“ das Kal
 ### Phase 2 — Erweiterungen
 - Google Sheet URL als CSV-Quelle
 - Kategorie-Spalte mit Filter-Chips
-- iCal-Export Button
-- "Zum Kalender hinzufügen" Links (Google Calendar, Apple, Outlook)
+- ~~iCal-Export Button~~ → in v1.8.0 als Kalender-Abo umgesetzt
+- "Zum Kalender hinzufügen" Links pro Termin (Abo für alle Termine gibt es seit v1.8.0)
 - URL-Parameter für Deep-Linking auf Filter
 - Divi 4 Backward-Compatibility Modul
 

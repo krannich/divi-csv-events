@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Projekt
 
-**Divi CSV Events** (Plugin-Slug `divi-csv-events`, aktuell v1.7.5): ein Divi 5 Custom Module, das Termine aus einer CSV-Datei (oder eingefügtem CSV-Text) in vier Ansichten (Liste, Kacheln, Tabelle, Slider) mit Zeitraum-Filter rendert und optional Schema.org-JSON-LD ausgibt. Kein Custom Post Type, keine DB-Tabelle, keine externen Requests. Hintergrund, Marketplace-Positionierung und Roadmap stehen in `PROJECT_CONTEXT.md`; Design-Specs und Implementierungspläne der Features unter `docs/superpowers/`.
+**Divi CSV Events** (Plugin-Slug `divi-csv-events`, aktuell v1.8.0): ein Divi 5 Custom Module, das Termine aus einer CSV-Datei (oder eingefügtem CSV-Text) in vier Ansichten (Liste, Kacheln, Tabelle, Slider) mit Zeitraum-Filter rendert, optional Schema.org-JSON-LD ausgibt und ein Kalender-Abo (iCal/Google) anbietet. Kein Custom Post Type, keine DB-Tabelle, keine externen Requests. Hintergrund, Marketplace-Positionierung und Roadmap stehen in `PROJECT_CONTEXT.md`; Design-Specs und Implementierungspläne der Features unter `docs/superpowers/`.
 
 Der ursprüngliche Shortcode-Prototyp liegt in `reference/vereinskalender.php` (mit `reference/termine.csv`). Er ist vollständig ins Modul überführt und dient nur noch als Nachschlagewerk.
 
@@ -37,7 +37,7 @@ vendor/bin/phpunit tests/phpunit/unit/SchemaBuilderTest.php          # eine Test
 - Lokales WordPress mit `wpup` (Login `admin`/`password`, REST über `/?rest_route=/divi-csv-events/v1/events`), Details in `docs/entwicklung.md`.
 - `composer` und `wp` (WP-CLI) sind per Homebrew installiert. `vendor/bin/phpunit` funktioniert, sobald `composer install` gelaufen ist.
 - Es gibt kein Lint-Setup (kein ESLint, kein PHPCS). TypeScript wird von ts-loader mit `transpileOnly: true` gebaut, Typfehler brechen den Build also **nicht**. Bei Änderungen an `.ts/.tsx` lohnt ein manueller `npx tsc --noEmit`.
-- Die Tests laufen ohne WordPress. `tests/phpunit/bootstrap.php` definiert nur `ABSPATH` und stubbt `wp_json_encode`. Testbar sind deshalb nur reine Klassen: `CsvParser::parseCsvText()` und `SchemaBuilder`. Alles mit `get_transient`, `wp_date`, `attachment_url_to_postid` usw. ist nicht unit-testbar.
+- Die Tests laufen ohne WordPress. `tests/phpunit/bootstrap.php` definiert nur `ABSPATH` und stubbt `wp_json_encode`. Testbar sind deshalb nur reine Klassen: `CsvParser::parseCsvText()`, `SchemaBuilder`, `IcsBuilder` und `IcsFeed::find_paste_blocks()`. Alles mit `get_transient`, `wp_date`, `attachment_url_to_postid` usw. ist nicht unit-testbar.
 - Die Versionsnummer steht an drei Stellen und muss synchron bleiben: `package.json` (bestimmt den ZIP-Namen), `divi-csv-events.php` Plugin-Header und `DCSVE_VERSION` (Asset-Cache-Busting, Update-Checker).
 
 ## Architektur (Kurzfassung)
@@ -50,6 +50,7 @@ Das Modul existiert zweimal, einmal in PHP fürs Frontend und einmal in React f�
 - `src/components/csv-events-module/edit.tsx`: Builder-Preview, holt Events per REST (GET File-Mode, POST mit Nonce im Paste-Mode).
 - `includes/RestApi.php`: GET (öffentlich, nur Media-Library-`.csv`) und POST (`edit_posts`, max 100 KB) auf `divi-csv-events/v1/events`.
 - `includes/SchemaBuilder.php`: Schema.org-JSON-LD aus denselben gefilterten Events.
+- `includes/IcsBuilder.php` + `includes/IcsFeed.php`: Kalender-Abo, öffentliche Route `divi-csv-events/v1/ics` (Rohtext `text/calendar`). Die Feed-URL (Route, Parameter `csv_url` bzw. `post_id`+`n`, UID-Schema) ist seit 1.8.0 fester Vertrag mit abonnierten Kalendern, nicht ändern.
 - `module.json` ist Single Source of Truth für Attribute und Settings; `styles.tsx`/`ModuleStylesTrait.php` und die übrigen Builder-/PHP-Gegenstücke parallel pflegen.
 
 Build-Artefakte (`scripts/`, `styles/`, `modules-json/`) sind gitignored.

@@ -8,6 +8,8 @@ Nachschlagetabelle: welche Datei im Repo welche Aufgabe hat und welche PHP-/Buil
 | `includes/CsvParser.php` | CSV lesen, validieren, parsen, cachen, filtern. Einziger Ort mit Parsing-Logik |
 | `includes/RestApi.php` | GET/POST `/divi-csv-events/v1/events` für Builder-Preview und Frontend-Filter |
 | `includes/SchemaBuilder.php` | Schema.org-JSON-LD aus Event-Array |
+| `includes/IcsBuilder.php` | iCalendar-Text (RFC 5545), Monatsfilter, webcal- und Google-Links; rein, unit-getestet |
+| `includes/IcsFeed.php` | Kalender-Abo: REST-Callback `/ics`, Rohausgabe, Feed-URLs, Paste-Block-Suche |
 | `modules/Modules.php` | Registriert `CsvEventsModule` im Divi-Dependency-Tree |
 | `modules/CsvEventsModule/CsvEventsModule.php` | Modulklasse, bündelt die Traits, registriert `render_callback` auf `init` |
 | `…/CsvEventsModuleTrait/RenderCallbackTrait.php` | Gesamtes Frontend-HTML inkl. vier View-Renderer, Data-/Config-/Schema-Script-Tags |
@@ -31,7 +33,7 @@ Nachschlagetabelle: welche Datei im Repo welche Aufgabe hat und welche PHP-/Buil
 | `…/style.scss` | Builder-only Styles, aktuell leer (→ `styles/vb-bundle.css`) |
 | `webpack.config.js` | Externals-Mapping auf `window.divi.*` / `window.vendor.*`, CSS-Split, JSON-Copy |
 | `gulpfile.js` | ZIP-Paketierung mit Excludes |
-| `phpunit.xml.dist`, `tests/phpunit/` | Unit-Tests für `CsvParser` und `SchemaBuilder` |
+| `phpunit.xml.dist`, `tests/phpunit/` | Unit-Tests für `CsvParser`, `SchemaBuilder`, `IcsBuilder` und `IcsFeed::find_paste_blocks` |
 | `languages/` | `divi-csv-events.pot` (Template) und `divi-csv-events-en_US.po/.mo`. Quellstrings sind deutsch, en_US übersetzt sie. Nach neuen `__()`-Aufrufen `.pot`/`.po` ergänzen und `.mo` mit `msgfmt -o languages/divi-csv-events-en_US.mo languages/divi-csv-events-en_US.po` neu bauen. Kein wp-cli auf dieser Maschine |
 | `PROJECT_CONTEXT.md` | Entstehung, Architektur-Entscheidungen, Roadmap |
 | `docs/superpowers/` | Design-Specs und Pläne (Paste-Mode, Schema.org) |
