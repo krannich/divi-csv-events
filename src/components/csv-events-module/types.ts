@@ -70,6 +70,7 @@ export interface EventSettingsValue {
   printLogo?: string;
   printSiteTitle?: string;
   printTableHeader?: string;
+  showSubscribe?: string;
 }
 
 export interface CsvEventsModuleAttrs extends InternalAttrs {

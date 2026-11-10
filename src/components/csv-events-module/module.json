@@ -666,7 +666,8 @@
               "printPosition": "top",
               "printLogo": "on",
               "printSiteTitle": "on",
-              "printTableHeader": "on"
+              "printTableHeader": "on",
+              "showSubscribe": "off"
             }
           }
         }
@@ -1358,6 +1359,24 @@
               "subName": "printTableHeader",
               "label": "Print: Table Header",
               "description": "Column header row in the printed table.",
+              "features": {
+                "sticky": false,
+                "responsive": false,
+                "hover": false,
+                "dynamicContent": false
+              },
+              "component": {
+                "name": "divi/toggle",
+                "type": "field"
+              }
+            },
+            "showSubscribe": {
+              "groupSlug": "contentDisplay",
+              "priority": 93,
+              "render": true,
+              "subName": "showSubscribe",
+              "label": "Show Calendar Subscription",
+              "description": "Adds \"Subscribe\" and \"Google Calendar\" buttons below the events. Visitors subscribe to all events from the start of the current month; calendars update automatically (Google Calendar may take up to 24 hours).",
               "features": {
                 "sticky": false,
                 "responsive": false,

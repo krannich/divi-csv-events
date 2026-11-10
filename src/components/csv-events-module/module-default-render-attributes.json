@@ -86,7 +86,8 @@
           "printPosition": "top",
           "printLogo": "on",
           "printSiteTitle": "on",
-          "printTableHeader": "on"
+          "printTableHeader": "on",
+          "showSubscribe": "off"
         }
       }
     }

@@ -338,6 +338,7 @@ export const CsvEventsModuleEdit = (props: CsvEventsModuleEditProps): ReactEleme
   const printTop    = showPrint && printPosition !== 'bottom';
   const printBottom = showPrint && printPosition !== 'top';
   const printButton = <span className="dcsve_csv_events__btn dcsve_csv_events__btn-print">{__('Drucken', 'divi-csv-events')}</span>;
+  const showSubscribe = isOn(settings.showSubscribe, false);
   const accentColor = settings.accentColor || '#2e7d32';
   const display: DisplayFlags = {
     weekday:       isOn(settings.showWeekday, true),
@@ -558,7 +559,17 @@ export const CsvEventsModuleEdit = (props: CsvEventsModuleEditProps): ReactEleme
 
           {!loading && events.length > 0 && renderView()}
         </div>
-        {printBottom && <div className="dcsve_csv_events__print dcsve_csv_events__print--bottom">{printButton}</div>}
+        {(printBottom || showSubscribe) && (
+          <div className="dcsve_csv_events__print dcsve_csv_events__print--bottom">
+            {printBottom && printButton}
+            {showSubscribe && (
+              <>
+                <span className="dcsve_csv_events__btn dcsve_csv_events__btn-subscribe">{__('Kalender abonnieren', 'divi-csv-events')}</span>
+                <span className="dcsve_csv_events__btn dcsve_csv_events__btn-google">{__('Google Kalender', 'divi-csv-events')}</span>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </ModuleContainer>
   );

@@ -18,6 +18,8 @@ use ET\Builder\FrontEnd\BlockParser\BlockParserStore;
 use ET\Builder\Packages\Module\Options\Element\ElementComponents;
 use DiviCsvEvents\CsvEventsModule\CsvEventsModule;
 use DiviCsvEvents\Includes\CsvParser;
+use DiviCsvEvents\Includes\IcsBuilder;
+use DiviCsvEvents\Includes\IcsFeed;
 use DiviCsvEvents\Includes\SchemaBuilder;
 
 trait RenderCallbackTrait {
@@ -58,6 +60,7 @@ trait RenderCallbackTrait {
 		$print_top        = $show_print && 'bottom' !== $print_position;
 		$print_bottom     = $show_print && 'top' !== $print_position;
 		$print_button     = '<button type="button" class="dcsve_csv_events__btn dcsve_csv_events__btn-print">' . esc_html__( 'Drucken', 'divi-csv-events' ) . '</button>';
+		$show_subscribe   = self::is_on( $settings['showSubscribe'] ?? 'off' );
 		$accent_color_raw = $settings['accentColor'] ?? '#2e7d32';
 		$accent_color     = preg_match( '/^#([0-9a-fA-F]{3}){1,2}$/', $accent_color_raw ) ? $accent_color_raw : '#2e7d32';
 
@@ -88,6 +91,7 @@ trait RenderCallbackTrait {
 				'attrName' => 'heading',
 			]
 		);
+		$heading_text = wp_strip_all_tags( (string) ( $attrs['heading']['innerContent']['desktop']['value'] ?? '' ) );
 
 		// Parse CSV based on source mode.
 		$events    = [];
@@ -106,6 +110,10 @@ trait RenderCallbackTrait {
 		} elseif ( is_array( $result ) ) {
 			$events = $result;
 		}
+
+		// Calendar subscription buttons (bottom bar), only when a feed URL exists.
+		$feed_url       = ( $show_subscribe && ! $csv_error ) ? self::subscribe_feed_url( $source_mode, $csv_url, $csv_content, $heading_text ) : null;
+		$subscribe_html = null !== $feed_url ? self::subscribe_buttons( $feed_url ) : '';
 
 		// Build inner HTML.
 		$inner_html = '';
@@ -202,8 +210,11 @@ trait RenderCallbackTrait {
 
 		$inner_html .= $content_container;
 
-		if ( $print_bottom ) {
-			$inner_html .= '<div class="dcsve_csv_events__print dcsve_csv_events__print--bottom">' . $print_button . '</div>';
+		if ( $print_bottom || '' !== $subscribe_html ) {
+			$inner_html .= '<div class="dcsve_csv_events__print dcsve_csv_events__print--bottom">'
+				. ( $print_bottom ? $print_button : '' )
+				. $subscribe_html
+				. '</div>';
 		}
 
 		// Paste mode has no public REST route (POST needs edit_posts), so the frontend
@@ -242,7 +253,7 @@ trait RenderCallbackTrait {
 			],
 			'siteTitle'        => get_bloginfo( 'name' ),
 			'logoUrl'          => self::site_logo_url(),
-			'heading'          => wp_strip_all_tags( (string) ( $attrs['heading']['innerContent']['desktop']['value'] ?? '' ) ),
+			'heading'          => $heading_text,
 		], JSON_HEX_TAG );
 
 		$script_tag = '<script type="application/json" class="dcsve-data">' . $events_json . '</script>';
@@ -645,6 +656,31 @@ trait RenderCallbackTrait {
 	/**
 	 * Customizer logo first, Divi theme logo as fallback.
 	 */
+	/**
+	 * Feed URL for the calendar subscription, or null when this instance has none
+	 * (no source, CSV outside the Media Library, paste block not in a public post's
+	 * content, e.g. in a Theme Builder layout).
+	 */
+	private static function subscribe_feed_url( string $source_mode, string $csv_url, string $csv_content, string $name ): ?string {
+		if ( 'paste' === $source_mode ) {
+			if ( '' === $csv_content ) {
+				return null;
+			}
+			$post_id = (int) get_the_ID();
+			$n       = $post_id ? IcsFeed::paste_index( $post_id, $csv_content ) : null;
+			return null !== $n ? IcsFeed::paste_feed_url( $post_id, $n, $name ) : null;
+		}
+
+		return '' !== $csv_url ? IcsFeed::file_feed_url( $csv_url, $name ) : null;
+	}
+
+	private static function subscribe_buttons( string $feed_url ): string {
+		return '<a class="dcsve_csv_events__btn dcsve_csv_events__btn-subscribe" href="' . esc_url( IcsBuilder::webcal_url( $feed_url ), [ 'webcal' ] ) . '">'
+			. esc_html__( 'Kalender abonnieren', 'divi-csv-events' ) . '</a>'
+			. '<a class="dcsve_csv_events__btn dcsve_csv_events__btn-google" href="' . esc_url( IcsBuilder::google_url( $feed_url ), [ 'https' ] ) . '" target="_blank" rel="noopener noreferrer">'
+			. esc_html__( 'Google Kalender', 'divi-csv-events' ) . '</a>';
+	}
+
 	private static function site_logo_url(): string {
 		$logo_id = (int) get_theme_mod( 'custom_logo' );
 		if ( $logo_id ) {
