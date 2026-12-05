@@ -21,6 +21,23 @@ const getMonthsShort = () => ['', __('Jan', 'divi-csv-events'), __('Feb', 'divi-
 const getMonthsLong  = () => ['', __('Januar', 'divi-csv-events'), __('Februar', 'divi-csv-events'), __('März', 'divi-csv-events'), __('April', 'divi-csv-events'), __('Mai', 'divi-csv-events'), __('Juni', 'divi-csv-events'), __('Juli', 'divi-csv-events'), __('August', 'divi-csv-events'), __('September', 'divi-csv-events'), __('Oktober', 'divi-csv-events'), __('November', 'divi-csv-events'), __('Dezember', 'divi-csv-events')];
 const getWdays       = () => [__('So', 'divi-csv-events'), __('Mo', 'divi-csv-events'), __('Di', 'divi-csv-events'), __('Mi', 'divi-csv-events'), __('Do', 'divi-csv-events'), __('Fr', 'divi-csv-events'), __('Sa', 'divi-csv-events')];
 
+// Mirrors dcsve_no_events_key() / dcsve_no_events_messages() in divi-csv-events.php.
+function noEventsText(period: string, periodCount: number, showPast: boolean): string {
+  const messages: Record<string, string> = {
+    week:    __('Diese Woche stehen keine weiteren Termine an.', 'divi-csv-events'),
+    month:   __('In diesem Monat stehen keine weiteren Termine an.', 'divi-csv-events'),
+    quarter: __('In diesem Quartal stehen keine weiteren Termine an.', 'divi-csv-events'),
+    year:    __('In diesem Jahr stehen keine weiteren Termine an.', 'divi-csv-events'),
+    all:     __('Zurzeit stehen keine Termine an.', 'divi-csv-events'),
+    range:   __('Im gewählten Zeitraum stehen keine weiteren Termine an.', 'divi-csv-events'),
+    past:    __('Im gewählten Zeitraum gibt es keine Termine.', 'divi-csv-events'),
+  };
+  let key = period;
+  if (showPast && period !== 'all') key = 'past';
+  else if (period !== 'all' && periodCount > 1) key = 'range';
+  return messages[key] || messages.range;
+}
+
 function formatTime(e: CsvEvent): string {
   const start = e.start_time || '';
   const end   = e.end_time   || '';
@@ -552,9 +569,7 @@ export const CsvEventsModuleEdit = (props: CsvEventsModuleEditProps): ReactEleme
           )}
 
           {!loading && (sourceMode === 'file' ? csvSrc : csvContent) && !error && events.length === 0 && (
-            <div className="dcsve_csv_events__empty">
-              {__('No events found for the selected period.', 'divi-csv-events')}
-            </div>
+            <div className="dcsve_csv_events__no-events">{noEventsText(period, periodCount, showPast)}</div>
           )}
 
           {!loading && events.length > 0 && renderView()}

@@ -7,7 +7,16 @@
   const WDAYS = I18N.wdays || ['So','Mo','Di','Mi','Do','Fr','Sa'];
   const LINK_LABEL = I18N.moreInfo || 'Weitere Informationen';
   const TIME_FORMAT = I18N.time || '%s Uhr';
-  const NO_EVENTS = '<div class="dcsve_csv_events__no-events">' + (I18N.noEvents || 'Keine Termine im gewählten Zeitraum.') + '</div>';
+  const NO_EVENTS = I18N.noEvents || {};
+
+  // Mirrors dcsve_no_events_key() in divi-csv-events.php.
+  function noEventsHtml(period, config) {
+    let key = period;
+    if (config.showPast && period !== 'all') key = 'past';
+    else if (period !== 'all' && (parseInt(config.periodCount, 10) || 1) > 1) key = 'range';
+    const text = NO_EVENTS[key] || NO_EVENTS.range || 'Im gewählten Zeitraum stehen keine weiteren Termine an.';
+    return '<div class="dcsve_csv_events__no-events">' + text + '</div>';
+  }
 
   // ─── Init ───
 
@@ -116,6 +125,7 @@
     fetch(restUrl)
       .then(function (res) { return res.json(); })
       .then(function (events) {
+        if (!Array.isArray(events)) events = [];
         wrap._dcsveEvents = events;
         renderAllViews(wrap, events, config);
         switchView(wrap, wrap._dcsveCurrentView);
@@ -222,10 +232,10 @@
 
   const PIN_SVG = '<svg class="dcsve_csv_events__pin" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 
-  function displayFlags(config) {
+  function displayFlags(config, period) {
     const d = config.display || {};
     const on = function (k) { return d[k] === undefined ? true : !!d[k]; };
-    return { time: on('time'), location: on('location'), description: on('description'), link: on('link'), monthHeadings: on('monthHeadings'), tableHeader: on('tableHeader'), weekday: on('weekday'), stacked: !!d.stacked, linkLabel: d.linkLabel || LINK_LABEL };
+    return { empty: noEventsHtml(period, config), time: on('time'), location: on('location'), description: on('description'), link: on('link'), monthHeadings: on('monthHeadings'), tableHeader: on('tableHeader'), weekday: on('weekday'), stacked: !!d.stacked, linkLabel: d.linkLabel || LINK_LABEL };
   }
 
   function renderLocation(e) {
@@ -291,7 +301,7 @@
       }
       html += '</div>';
     }
-    return html || NO_EVENTS;
+    return html || d.empty;
   }
 
   function renderCards(events, d) {
@@ -318,7 +328,7 @@
       }
       html += '</div></div>';
     }
-    return html || NO_EVENTS;
+    return html || d.empty;
   }
 
   function renderTable(events, d) {
@@ -352,7 +362,7 @@
       html += '</tr>';
     }
     html += '</tbody></table></div>';
-    if (events.length === 0) html = NO_EVENTS;
+    if (events.length === 0) html = d.empty;
     return html;
   }
 
@@ -379,7 +389,7 @@
     html += '<button class="dcsve_csv_events__slider-nav dcsve_csv_events__slider-prev" data-slider="' + sliderId + '" aria-label="' + esc(I18N.prev || 'Zurück') + '">&lsaquo;</button>';
     html += '<button class="dcsve_csv_events__slider-nav dcsve_csv_events__slider-next" data-slider="' + sliderId + '" aria-label="' + esc(I18N.next || 'Weiter') + '">&rsaquo;</button>';
     html += '</div>';
-    if (events.length === 0) html = NO_EVENTS;
+    if (events.length === 0) html = d.empty;
     return html;
   }
 
@@ -393,7 +403,7 @@
     // Determine which views to render.
     const views = showViewSwitcher ? ['list', 'cards', 'table', 'slider'] : (fixedView ? [fixedView] : ['list', 'cards', 'table', 'slider']);
     const defaultView = wrap._dcsveCurrentView || fixedView || 'list';
-    const d = displayFlags(config);
+    const d = displayFlags(config, wrap._dcsvePeriod || config.period || 'year');
 
     let html = '';
     for (let i = 0; i < views.length; i++) {
@@ -451,7 +461,8 @@
   function buildPrintDocument(config, events, period, stylesheetHref) {
     const today = isoDate(new Date());
     const upcoming = (events || []).filter(function (e) { return lastDay(e) >= today; });
-    const d = displayFlags(config);
+    // Print always drops past events, so its empty text is the one for upcoming events.
+    const d = displayFlags(Object.assign({}, config, { showPast: false }), period || config.period || 'year');
     const pd = config.printDisplay || {};
     const on = function (k, fallback) { return pd[k] === undefined ? fallback : !!pd[k]; };
     d.weekday = on('weekday', d.weekday);
@@ -466,7 +477,7 @@
     const showSiteTitle = on('siteTitle', true) && !!config.siteTitle;
     const view = config.printView || 'table';
     let body;
-    if (!upcoming.length) body = NO_EVENTS;
+    if (!upcoming.length) body = d.empty;
     else if (view === 'list') body = renderList(upcoming, d);
     else if (view === 'cards') body = renderCards(upcoming, d);
     else body = renderTable(upcoming, d);

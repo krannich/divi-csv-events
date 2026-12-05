@@ -189,10 +189,11 @@ trait RenderCallbackTrait {
 				$empty_msg = ( 'paste' === $source_mode )
 					? __( 'Please paste CSV data.', 'divi-csv-events' )
 					: __( 'Please upload a CSV file.', 'divi-csv-events' );
+				$content_html = '<div class="dcsve_csv_events__empty">' . esc_html( $empty_msg ) . '</div>';
 			} else {
-				$empty_msg = __( 'No events found for the selected period.', 'divi-csv-events' );
+				$messages     = dcsve_no_events_messages();
+				$content_html = '<div class="dcsve_csv_events__no-events">' . esc_html( $messages[ dcsve_no_events_key( $period, $period_count, $show_past ) ] ) . '</div>';
 			}
-			$content_html = '<div class="dcsve_csv_events__empty">' . esc_html( $empty_msg ) . '</div>';
 		} else {
 			$content_html = self::render_events_html( $events, $view, $show_view_switch, $display );
 		}

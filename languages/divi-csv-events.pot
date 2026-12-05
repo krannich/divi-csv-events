@@ -24,8 +24,32 @@ msgstr ""
 msgid "%s Uhr"
 msgstr ""
 
-#: divi-csv-events.php:140 modules/CsvEventsModule/CsvEventsModuleTrait/RenderCallbackTrait.php:181
-msgid "No events found for the selected period."
+#: divi-csv-events.php
+msgid "Diese Woche stehen keine weiteren Termine an."
+msgstr ""
+
+#: divi-csv-events.php
+msgid "In diesem Monat stehen keine weiteren Termine an."
+msgstr ""
+
+#: divi-csv-events.php
+msgid "In diesem Quartal stehen keine weiteren Termine an."
+msgstr ""
+
+#: divi-csv-events.php
+msgid "In diesem Jahr stehen keine weiteren Termine an."
+msgstr ""
+
+#: divi-csv-events.php
+msgid "Zurzeit stehen keine Termine an."
+msgstr ""
+
+#: divi-csv-events.php
+msgid "Im gewählten Zeitraum stehen keine weiteren Termine an."
+msgstr ""
+
+#: divi-csv-events.php
+msgid "Im gewählten Zeitraum gibt es keine Termine."
 msgstr ""
 
 #: divi-csv-events.php:141 modules/CsvEventsModule/CsvEventsModuleTrait/RenderCallbackTrait.php:717

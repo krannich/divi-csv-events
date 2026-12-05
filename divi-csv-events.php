@@ -3,7 +3,7 @@
 Plugin Name: Divi CSV Events
 Plugin URI:  https://github.com/krannich/divi-csv-events
 Description: Display events from a CSV file in four views (list, cards, table, slider) with period filters. Built for Divi 5.
-Version:     1.8.0
+Version:     1.8.1
 Author:      DiviSimpleEventList
 Author URI:
 License:     GPL2
@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'DCSVE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'DCSVE_URL', plugin_dir_url( __FILE__ ) );
 define( 'DCSVE_JSON_PATH', DCSVE_PATH . 'modules-json/' );
-define( 'DCSVE_VERSION', '1.8.0' );
+define( 'DCSVE_VERSION', '1.8.1' );
 
 /**
  * Requires Autoloader.
@@ -129,6 +129,36 @@ function dcsve_register_frontend_assets() {
 add_action( 'wp_enqueue_scripts', 'dcsve_register_frontend_assets' );
 
 /**
+ * Messages for a period without events, keyed like dcsve_no_events_key().
+ * Periods start today unless past events are shown, hence "weiteren".
+ */
+function dcsve_no_events_messages() {
+	return [
+		'week'    => __( 'Diese Woche stehen keine weiteren Termine an.', 'divi-csv-events' ),
+		'month'   => __( 'In diesem Monat stehen keine weiteren Termine an.', 'divi-csv-events' ),
+		'quarter' => __( 'In diesem Quartal stehen keine weiteren Termine an.', 'divi-csv-events' ),
+		'year'    => __( 'In diesem Jahr stehen keine weiteren Termine an.', 'divi-csv-events' ),
+		'all'     => __( 'Zurzeit stehen keine Termine an.', 'divi-csv-events' ),
+		'range'   => __( 'Im gewählten Zeitraum stehen keine weiteren Termine an.', 'divi-csv-events' ),
+		'past'    => __( 'Im gewählten Zeitraum gibt es keine Termine.', 'divi-csv-events' ),
+	];
+}
+
+/**
+ * Which no-events message fits. Mirrored in frontend.js (noEventsHtml) and edit.tsx.
+ * "This week" only fits a single period; several periods or shown past events get a neutral text.
+ */
+function dcsve_no_events_key( $period, $period_count, $show_past ) {
+	if ( $show_past && 'all' !== $period ) {
+		return 'past';
+	}
+	if ( 'all' !== $period && (int) $period_count > 1 ) {
+		return 'range';
+	}
+	return in_array( $period, [ 'week', 'month', 'quarter', 'year', 'all' ], true ) ? $period : 'range';
+}
+
+/**
  * Strings the frontend script needs after a client-side re-render.
  * Must use the same source strings as RenderCallbackTrait so one .po covers both.
  */
@@ -137,7 +167,7 @@ function dcsve_frontend_i18n() {
 		'moreInfo'    => __( 'Weitere Informationen', 'divi-csv-events' ),
 		/* translators: %s is a time or time range, e.g. "17:00" or "17:00–20:00" */
 		'time'        => __( '%s Uhr', 'divi-csv-events' ),
-		'noEvents'    => __( 'No events found for the selected period.', 'divi-csv-events' ),
+		'noEvents'    => dcsve_no_events_messages(),
 		'prev'        => __( 'Previous', 'divi-csv-events' ),
 		'next'        => __( 'Next', 'divi-csv-events' ),
 		'colDate'     => __( 'Datum', 'divi-csv-events' ),
