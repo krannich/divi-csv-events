@@ -227,7 +227,10 @@
     if (d.getMonth() === ed.getMonth() && d.getFullYear() === ed.getFullYear()) {
       return [d.getDate() + '\u2013' + ed.getDate(), MONTHS_SHORT[d.getMonth()]];
     }
-    return [d.getDate() + '. ' + MONTHS_SHORT[d.getMonth()] + ' \u2013', ed.getDate() + '. ' + MONTHS_SHORT[ed.getMonth()]];
+    if (d.getFullYear() !== ed.getFullYear()) {
+      return [d.getDate() + '. ' + MONTHS_SHORT[d.getMonth()] + ' \u2013', ed.getDate() + '. ' + MONTHS_SHORT[ed.getMonth()]];
+    }
+    return [d.getDate() + '.\u2013' + ed.getDate() + '.', MONTHS_SHORT[d.getMonth()] + '\u2013' + MONTHS_SHORT[ed.getMonth()]];
   }
 
   const PIN_SVG = '<svg class="dcsve_csv_events__pin" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';

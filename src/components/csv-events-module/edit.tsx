@@ -100,7 +100,10 @@ function badgeParts(e: CsvEvent): [string, string] {
   if (d.getMonth() === ed.getMonth() && d.getFullYear() === ed.getFullYear()) {
     return [`${d.getDate()}\u2013${ed.getDate()}`, monthsShort[d.getMonth() + 1]];
   }
-  return [`${d.getDate()}. ${monthsShort[d.getMonth() + 1]} \u2013`, `${ed.getDate()}. ${monthsShort[ed.getMonth() + 1]}`];
+  if (d.getFullYear() !== ed.getFullYear()) {
+    return [`${d.getDate()}. ${monthsShort[d.getMonth() + 1]} \u2013`, `${ed.getDate()}. ${monthsShort[ed.getMonth() + 1]}`];
+  }
+  return [`${d.getDate()}.\u2013${ed.getDate()}.`, `${monthsShort[d.getMonth() + 1]}\u2013${monthsShort[ed.getMonth() + 1]}`];
 }
 
 interface DisplayFlags {

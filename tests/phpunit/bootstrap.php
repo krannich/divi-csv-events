@@ -15,4 +15,10 @@ if ( ! function_exists( 'wp_json_encode' ) ) {
     }
 }
 
+if ( ! function_exists( '__' ) ) {
+    function __( $text, $domain = 'default' ) {
+        return $text;
+    }
+}
+
 require dirname( __DIR__, 2 ) . '/vendor/autoload.php';

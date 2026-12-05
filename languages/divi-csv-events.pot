@@ -302,3 +302,63 @@ msgstr ""
 #: includes/IcsFeed.php:108
 msgid "Either csv_url or post_id and n are required."
 msgstr ""
+
+#. translators: date range, e.g. "04. bis 06. Juni 2027"; %1$s start, %2$s end
+#, php-format
+#: includes/EventLinks.php includes/DiviDynamicContent.php
+msgid "%1$s bis %2$s"
+msgstr ""
+
+#: includes/EventLinks.php includes/DiviDynamicContent.php
+msgid "Termine (CSV)"
+msgstr ""
+
+#: includes/EventLinks.php includes/DiviDynamicContent.php
+msgid "Termin: Kalender-Link"
+msgstr ""
+
+#: includes/EventLinks.php includes/DiviDynamicContent.php
+msgid "Termin: Datum"
+msgstr ""
+
+#: includes/EventLinks.php includes/DiviDynamicContent.php
+msgid "Tag zweistellig (04. statt 4.)"
+msgstr ""
+
+#. translators: %s: event title
+#, php-format
+#: includes/EventLinks.php includes/DiviDynamicContent.php
+msgid "%s (kein kommender Termin)"
+msgstr ""
+
+#: includes/EventLinks.php includes/DiviDynamicContent.php
+msgid "Keine Termine in dieser Datei"
+msgstr ""
+
+#: includes/EventLinks.php includes/DiviDynamicContent.php
+msgid "Termin"
+msgstr ""
+
+#: includes/EventLinks.php includes/DiviDynamicContent.php
+msgid "CSV-Datei"
+msgstr ""
+
+#: includes/EventLinks.php includes/DiviDynamicContent.php
+msgid "Keine CSV-Datei in der Mediathek"
+msgstr ""
+
+#: includes/DiviDynamicContent.php
+msgid "Davor"
+msgstr ""
+
+#: includes/DiviDynamicContent.php
+msgid "Danach"
+msgstr ""
+
+#: includes/DiviDynamicContent.php
+msgid "Ja"
+msgstr ""
+
+#: includes/DiviDynamicContent.php
+msgid "Nein"
+msgstr ""

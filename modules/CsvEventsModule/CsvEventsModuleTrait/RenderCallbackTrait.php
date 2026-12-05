@@ -616,7 +616,7 @@ trait RenderCallbackTrait {
 	}
 
 	/**
-	 * Badge lines for cards/slider: ['13', 'Jun'], ['13–15', 'Jun'] or ['13. Jun –', '2. Jul'].
+	 * Badge lines for cards/slider: ['13', 'Jun'], ['13–15', 'Jun'], ['20.–1.', 'Jul–Aug'] or, across years, ['28. Dez –', '2. Jan'].
 	 *
 	 * @return array{0:string,1:string}
 	 */
@@ -633,7 +633,10 @@ trait RenderCallbackTrait {
 		if ( $mon === $emon && gmdate( 'Y', $ts ) === gmdate( 'Y', $ets ) ) {
 			return [ $day . "\u{2013}" . $eday, $mon ];
 		}
-		return [ $day . '. ' . $mon . " \u{2013}", $eday . '. ' . $emon ];
+		if ( gmdate( 'Y', $ts ) !== gmdate( 'Y', $ets ) ) {
+			return [ $day . '. ' . $mon . " \u{2013}", $eday . '. ' . $emon ];
+		}
+		return [ $day . ".\u{2013}" . $eday . '.', $mon . "\u{2013}" . $emon ];
 	}
 
 	/**

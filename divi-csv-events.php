@@ -3,7 +3,7 @@
 Plugin Name: Divi CSV Events
 Plugin URI:  https://github.com/krannich/divi-csv-events
 Description: Display events from a CSV file in four views (list, cards, table, slider) with period filters. Built for Divi 5.
-Version:     1.8.1
+Version:     1.9.0
 Author:      DiviSimpleEventList
 Author URI:
 License:     GPL2
@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'DCSVE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'DCSVE_URL', plugin_dir_url( __FILE__ ) );
 define( 'DCSVE_JSON_PATH', DCSVE_PATH . 'modules-json/' );
-define( 'DCSVE_VERSION', '1.8.1' );
+define( 'DCSVE_VERSION', '1.9.0' );
 
 /**
  * Requires Autoloader.
@@ -68,6 +68,14 @@ if ( class_exists( '\\YahnisElsts\\PluginUpdateChecker\\v5\\PucFactory' ) ) {
  * Register REST API endpoint.
  */
 require DCSVE_PATH . 'includes/RestApi.php';
+
+/**
+ * Single-event links (/termin/<key>/) and their Divi dynamic content options.
+ *
+ * @since 1.9.0
+ */
+\DiviCsvEvents\Includes\EventLinks::register();
+\DiviCsvEvents\Includes\DiviDynamicContent::register();
 
 /**
  * Enqueue Visual Builder scripts and styles.
