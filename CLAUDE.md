@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Projekt
 
-**Divi CSV Events** (Plugin-Slug `divi-csv-events`, aktuell v1.9.0): ein Divi 5 Custom Module, das Termine aus einer CSV-Datei (oder eingefügtem CSV-Text) in vier Ansichten (Liste, Kacheln, Tabelle, Slider) mit Zeitraum-Filter rendert, optional Schema.org-JSON-LD ausgibt, ein Kalender-Abo (iCal/Google) und Links auf einzelne Termine (`/termin/<key>/`, im Divi-Dialog wählbar) anbietet. Kein Custom Post Type, keine DB-Tabelle, keine externen Requests. Hintergrund, Marketplace-Positionierung und Roadmap stehen in `PROJECT_CONTEXT.md`; Design-Specs und Implementierungspläne der Features unter `docs/superpowers/`.
+**Divi CSV Events** (Plugin-Slug `divi-csv-events`, aktuell v1.9.1): ein Divi 5 Custom Module, das Termine aus einer CSV-Datei (oder eingefügtem CSV-Text) in vier Ansichten (Liste, Kacheln, Tabelle, Slider) mit Zeitraum-Filter rendert, optional Schema.org-JSON-LD ausgibt, ein Kalender-Abo (iCal/Google) und Links auf einzelne Termine (`/termin/<key>/`, im Divi-Dialog wählbar) anbietet. Kein Custom Post Type, keine DB-Tabelle, keine externen Requests. Hintergrund, Marketplace-Positionierung und Roadmap stehen in `PROJECT_CONTEXT.md`; Design-Specs und Implementierungspläne der Features unter `docs/superpowers/`.
 
 Der ursprüngliche Shortcode-Prototyp liegt in `reference/vereinskalender.php` (mit `reference/termine.csv`). Er ist vollständig ins Modul überführt und dient nur noch als Nachschlagewerk.
 

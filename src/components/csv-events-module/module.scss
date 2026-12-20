@@ -467,10 +467,11 @@
         }
     }
 
+    // As wide as the content, at least 220 px, at most 380 px or 88 % of the slider (the next card peeks in).
     &__slider-card {
-        min-width: 240px;
-        max-width: 280px;
-        flex-shrink: 0;
+        flex: 0 0 auto;
+        min-width: 220px;
+        max-width: min(380px, 88%);
         background: #fff;
         border: 1px solid #eee;
         border-radius: 10px;
@@ -519,6 +520,9 @@
         font-size: 15px;
         color: #222;
         line-height: 1.25;
+        // Long German words ("Schießausschussversammlung") break instead of running out of the card.
+        overflow-wrap: anywhere;
+        hyphens: auto;
     }
 
     &__slider-detail {
