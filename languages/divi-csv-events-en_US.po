@@ -364,3 +364,9 @@ msgstr "Yes"
 #: includes/DiviDynamicContent.php
 msgid "Nein"
 msgstr "No"
+
+#. translators: %s: the following period, e.g. "2027", "Januar 2027", "Q1 2027"
+#, php-format
+#: modules/CsvEventsModule/CsvEventsModuleTrait/RenderCallbackTrait.php divi-csv-events.php
+msgid "Vorschau auf %s:"
+msgstr "Coming up in %s:"

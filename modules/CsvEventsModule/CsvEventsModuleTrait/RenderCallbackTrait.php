@@ -52,6 +52,7 @@ trait RenderCallbackTrait {
 
 		$count      = (int) ( $settings['count'] ?? 0 );
 		$show_past  = self::is_on( $settings['showPast'] ?? 'off' );
+		$next_if_empty = self::is_on( $settings['showNextIfEmpty'] ?? 'off' );
 		$show_filter      = self::is_on( $settings['showFilter'] ?? 'on' );
 		$show_view_switch = self::is_on( $settings['showViewSwitcher'] ?? 'on' );
 		$show_print       = self::is_on( $settings['showPrint'] ?? 'off' );
@@ -109,6 +110,21 @@ trait RenderCallbackTrait {
 			$csv_error = $result['error'];
 		} elseif ( is_array( $result ) ) {
 			$events = $result;
+		}
+
+		// Nothing left in this period: show the following one with a note ("Vorschau auf 2027:").
+		$next_note = '';
+		if ( $next_if_empty && empty( $events ) && ! $csv_error && 'all' !== $period ) {
+			$next = 'paste' === $source_mode
+				? ( '' !== $csv_content ? CsvParser::parseString( $csv_content, $period, $count, $show_past, $period_count, 1 ) : [] )
+				: ( '' !== $csv_url ? CsvParser::parseUrl( $csv_url, $period, $count, $show_past, $period_count, 1 ) : [] );
+			if ( is_array( $next ) && ! isset( $next['error'] ) && ! empty( $next ) ) {
+				$events    = $next;
+				$messages  = dcsve_no_events_messages();
+				$next_note = $messages[ dcsve_no_events_key( $period, $period_count, $show_past ) ] . ' '
+					/* translators: %s: the following period, e.g. "2027", "Januar 2027", "Q1 2027" */
+					. sprintf( __( 'Vorschau auf %s:', 'divi-csv-events' ), CsvParser::period_label( $period, $period_count, 1, wp_date( 'Y-m-d' ), dcsve_month_names() ) );
+			}
 		}
 
 		// Calendar subscription buttons (bottom bar), only when a feed URL exists.
@@ -195,7 +211,8 @@ trait RenderCallbackTrait {
 				$content_html = '<div class="dcsve_csv_events__no-events">' . esc_html( $messages[ dcsve_no_events_key( $period, $period_count, $show_past ) ] ) . '</div>';
 			}
 		} else {
-			$content_html = self::render_events_html( $events, $view, $show_view_switch, $display );
+			$content_html = ( '' !== $next_note ? '<div class="dcsve_csv_events__no-events dcsve_csv_events__next-note">' . esc_html( $next_note ) . '</div>' : '' )
+				. self::render_events_html( $events, $view, $show_view_switch, $display );
 		}
 
 		$content_container = HTMLUtility::render(
@@ -235,6 +252,9 @@ trait RenderCallbackTrait {
 			'periodCount'      => $period_count,
 			'count'            => $count,
 			'showPast'         => $show_past,
+			'nextIfEmpty'      => $next_if_empty,
+			'nextNote'         => $next_note,
+			'today'            => wp_date( 'Y-m-d' ),
 			'fixedView'        => $view,
 			'showFilter'       => $show_filter,
 			'showViewSwitcher' => $show_view_switch,

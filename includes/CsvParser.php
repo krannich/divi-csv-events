@@ -32,14 +32,14 @@ class CsvParser {
      *
      * @return array Events or ['error' => message].
      */
-    public static function parseUrl( $csv_url, $period = 'year', $count = 0, $show_past = false, $period_count = 1 ) {
+    public static function parseUrl( $csv_url, $period = 'year', $count = 0, $show_past = false, $period_count = 1, $period_offset = 0 ) {
         $result = self::load_csv_cached( $csv_url );
 
         if ( isset( $result['error'] ) ) {
             return $result;
         }
 
-        return self::apply_filters( $result, $period, $count, $show_past, $period_count );
+        return self::apply_filters( $result, $period, $count, $show_past, $period_count, $period_offset );
     }
 
     /**
@@ -47,7 +47,7 @@ class CsvParser {
      *
      * @return array Events or ['error' => message].
      */
-    public static function parseString( $csv_text, $period = 'year', $count = 0, $show_past = false, $period_count = 1 ) {
+    public static function parseString( $csv_text, $period = 'year', $count = 0, $show_past = false, $period_count = 1, $period_offset = 0 ) {
         // Cache stores pre-filter events — filter params (period/count/show_past) apply on each call, so variations don't bust the hit rate.
         if ( '' === trim( (string) $csv_text ) ) {
             return [];
@@ -67,7 +67,7 @@ class CsvParser {
             return $cached;
         }
 
-        return self::apply_filters( $cached, $period, $count, $show_past, $period_count );
+        return self::apply_filters( $cached, $period, $count, $show_past, $period_count, $period_offset );
     }
 
     /**
@@ -212,12 +212,12 @@ class CsvParser {
         return '';
     }
 
-    private static function apply_filters( array $events, $period, $count, $show_past, $period_count ) {
+    private static function apply_filters( array $events, $period, $count, $show_past, $period_count, $period_offset = 0 ) {
         if ( empty( $events ) ) {
             return [];
         }
 
-        $events = self::filter_events( $events, $period, $show_past, $period_count );
+        $events = self::filter_events( $events, $period, $show_past, $period_count, $period_offset );
 
         if ( $count > 0 ) {
             $events = array_slice( $events, 0, $count );
@@ -279,7 +279,7 @@ class CsvParser {
         return false;
     }
 
-    private static function filter_events( $events, $period, $show_past, $period_count = 1 ) {
+    private static function filter_events( $events, $period, $show_past, $period_count = 1, $period_offset = 0 ) {
         $today = wp_date( 'Y-m-d' );
 
         // Multi-day events stay visible until their end date has passed.
@@ -292,52 +292,90 @@ class CsvParser {
             return $events;
         }
 
-        $year         = (int) wp_date( 'Y' );
-        $month        = (int) wp_date( 'n' );
-        $period_count = max( 1, (int) $period_count );
-
-        switch ( $period ) {
-            case 'week':
-                $day_of_week = (int) wp_date( 'N' );
-                $monday      = wp_date( 'Y-m-d', strtotime( '-' . ( $day_of_week - 1 ) . ' days' ) );
-                $end_offset  = ( $period_count * 7 ) - 1;
-                $end_date    = wp_date( 'Y-m-d', strtotime( $monday . ' +' . $end_offset . ' days' ) );
-                $start_date  = $monday;
-                break;
-            case 'month':
-                $start_date = sprintf( '%04d-%02d-01', $year, $month );
-                $end_month  = $month + $period_count - 1;
-                $end_year   = $year;
-                if ( $end_month > 12 ) {
-                    $end_year  += (int) floor( ( $end_month - 1 ) / 12 );
-                    $end_month  = ( ( $end_month - 1 ) % 12 ) + 1;
-                }
-                $end_date = wp_date( 'Y-m-t', mktime( 0, 0, 0, $end_month, 1, $end_year ) );
-                break;
-            case 'quarter':
-                $q_start_month = ( (int) floor( ( $month - 1 ) / 3 ) ) * 3 + 1;
-                $q_end_month   = $q_start_month + ( $period_count * 3 ) - 1;
-                $q_end_year    = $year;
-                if ( $q_end_month > 12 ) {
-                    $q_end_year  += (int) floor( ( $q_end_month - 1 ) / 12 );
-                    $q_end_month  = ( ( $q_end_month - 1 ) % 12 ) + 1;
-                }
-                $start_date = sprintf( '%04d-%02d-01', $year, $q_start_month );
-                $end_date   = wp_date( 'Y-m-t', mktime( 0, 0, 0, $q_end_month, 1, $q_end_year ) );
-                break;
-            case 'year':
-            default:
-                $start_date = sprintf( '%04d-01-01', $year );
-                $end_date   = sprintf( '%04d-12-31', $year + $period_count - 1 );
-                break;
-        }
-
-        $effective_start = $show_past ? $start_date : max( $start_date, $today );
+        [ $start_date, $end_date ] = self::period_window( (string) $period, (int) $period_count, (int) $period_offset, $today );
+        $effective_start           = $show_past ? $start_date : max( $start_date, $today );
 
         return array_values( array_filter(
             $events,
             static fn( $e ) => self::last_day( $e ) >= $effective_start && $e['date'] <= $end_date
         ) );
+    }
+
+    /**
+     * First and last day of a period around $today: the current one (offset 0) or one of the
+     * following ones (offset 1 = next week/month/quarter/year, each $period_count units long).
+     * Mirrored in frontend.js (periodWindow).
+     *
+     * @return array{0: string, 1: string} Y-m-d dates.
+     */
+    public static function period_window( string $period, int $period_count, int $offset, string $today ): array {
+        $n     = max( 1, $period_count );
+        $shift = max( 0, $offset ) * $n;
+        $day   = new \DateTimeImmutable( $today );
+        $year  = (int) $day->format( 'Y' );
+        $month = (int) $day->format( 'n' );
+
+        switch ( $period ) {
+            case 'week':
+                $monday = $day->modify( '-' . ( (int) $day->format( 'N' ) - 1 ) . ' days' )->modify( '+' . ( $shift * 7 ) . ' days' );
+                return [ $monday->format( 'Y-m-d' ), $monday->modify( '+' . ( $n * 7 - 1 ) . ' days' )->format( 'Y-m-d' ) ];
+            case 'month':
+                $first = $day->setDate( $year, $month, 1 )->modify( '+' . $shift . ' months' );
+                return [ $first->format( 'Y-m-d' ), $first->modify( '+' . ( $n - 1 ) . ' months' )->format( 'Y-m-t' ) ];
+            case 'quarter':
+                $q_start = ( (int) floor( ( $month - 1 ) / 3 ) ) * 3 + 1;
+                $first   = $day->setDate( $year, $q_start, 1 )->modify( '+' . ( $shift * 3 ) . ' months' );
+                return [ $first->format( 'Y-m-d' ), $first->modify( '+' . ( $n * 3 - 1 ) . ' months' )->format( 'Y-m-t' ) ];
+            case 'year':
+            default:
+                $y = $year + $shift;
+                return [ sprintf( '%04d-01-01', $y ), sprintf( '%04d-12-31', $y + $n - 1 ) ];
+        }
+    }
+
+    /**
+     * What a following period is called in the "Vorschau auf …" line: "2027", "Januar 2027",
+     * "Q1 2027" or "4. bis 10. Januar 2027". Mirrored in frontend.js and edit.tsx.
+     *
+     * @param string[] $months Month names, index 1-12.
+     */
+    public static function period_label( string $period, int $period_count, int $offset, string $today, array $months ): string {
+        [ $start, $end ] = self::period_window( $period, $period_count, $offset, $today );
+        $n     = max( 1, $period_count );
+        /* translators: range of two periods, e.g. "2027 bis 2028"; %1$s start, %2$s end */
+        $range = __( '%1$s bis %2$s', 'divi-csv-events' );
+        $mon   = static fn( string $d ) => ( $months[ (int) substr( $d, 5, 2 ) ] ?? '' ) . ' ' . substr( $d, 0, 4 );
+        $qtr   = static fn( string $d ) => 'Q' . ( (int) floor( ( (int) substr( $d, 5, 2 ) - 1 ) / 3 ) + 1 ) . ' ' . substr( $d, 0, 4 );
+
+        switch ( $period ) {
+            case 'week':
+                return self::day_range( $start, $end, $months );
+            case 'month':
+                return 1 === $n ? $mon( $start ) : sprintf( $range, $mon( $start ), $mon( $end ) );
+            case 'quarter':
+                return 1 === $n ? $qtr( $start ) : sprintf( $range, $qtr( $start ), $qtr( $end ) );
+            case 'year':
+            default:
+                return 1 === $n ? substr( $start, 0, 4 ) : sprintf( $range, substr( $start, 0, 4 ), substr( $end, 0, 4 ) );
+        }
+    }
+
+    /**
+     * "4. bis 10. Januar 2027", "29. März bis 4. April 2027", "28. Dezember 2026 bis 3. Januar 2027".
+     */
+    private static function day_range( string $start, string $end, array $months ): string {
+        /* translators: date range, e.g. "4. bis 10. Januar 2027"; %1$s start, %2$s end */
+        $range = __( '%1$s bis %2$s', 'divi-csv-events' );
+        $d     = static fn( string $x ) => (int) substr( $x, 8, 2 ) . '.';
+        $m     = static fn( string $x ) => $months[ (int) substr( $x, 5, 2 ) ] ?? '';
+        $y     = static fn( string $x ) => substr( $x, 0, 4 );
+        if ( $y( $start ) !== $y( $end ) ) {
+            return sprintf( $range, $d( $start ) . ' ' . $m( $start ) . ' ' . $y( $start ), $d( $end ) . ' ' . $m( $end ) . ' ' . $y( $end ) );
+        }
+        if ( substr( $start, 5, 2 ) !== substr( $end, 5, 2 ) ) {
+            return sprintf( $range, $d( $start ) . ' ' . $m( $start ), $d( $end ) . ' ' . $m( $end ) . ' ' . $y( $end ) );
+        }
+        return sprintf( $range, $d( $start ), $d( $end ) . ' ' . $m( $end ) . ' ' . $y( $end ) );
     }
 
     private static function last_day( array $event ): string {

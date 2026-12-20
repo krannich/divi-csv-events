@@ -119,6 +119,12 @@ function shared_filter_args() {
             'type'              => 'integer',
             'sanitize_callback' => 'absint',
         ],
+        // 1 = the period after the current one ("show the next period when this one is empty").
+        'period_offset' => [
+            'default'           => 0,
+            'type'              => 'integer',
+            'sanitize_callback' => static fn( $v ) => min( 1, absint( $v ) ),
+        ],
     ];
 }
 
@@ -191,8 +197,9 @@ function rest_get_events_by_url( $request ) {
     $count        = (int) $request->get_param( 'count' );
     $show_past    = (bool) $request->get_param( 'show_past' );
     $period_count = (int) $request->get_param( 'period_count' );
+    $offset       = min( 1, (int) $request->get_param( 'period_offset' ) );
 
-    $result = CsvParser::parseUrl( $csv_url, $period, $count, $show_past, $period_count );
+    $result = CsvParser::parseUrl( $csv_url, $period, $count, $show_past, $period_count, $offset );
 
     if ( isset( $result['error'] ) ) {
         return new \WP_REST_Response( [ 'error' => $result['error'] ], 400 );
@@ -207,8 +214,9 @@ function rest_get_events_by_content( $request ) {
     $count        = (int) $request->get_param( 'count' );
     $show_past    = (bool) $request->get_param( 'show_past' );
     $period_count = (int) $request->get_param( 'period_count' );
+    $offset       = min( 1, (int) $request->get_param( 'period_offset' ) );
 
-    $result = CsvParser::parseString( $csv_content, $period, $count, $show_past, $period_count );
+    $result = CsvParser::parseString( $csv_content, $period, $count, $show_past, $period_count, $offset );
 
     if ( isset( $result['error'] ) ) {
         return new \WP_REST_Response( [ 'error' => $result['error'] ], 400 );

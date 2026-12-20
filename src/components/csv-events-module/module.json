@@ -638,6 +638,7 @@
               "periodCount": "1",
               "count": "0",
               "showPast": "off",
+              "showNextIfEmpty": "off",
               "view": "list",
               "showFilter": "on",
               "showViewSwitcher": "on",
@@ -772,6 +773,24 @@
               "subName": "showPast",
               "label": "Show Past Events",
               "description": "Show events that have already passed.",
+              "features": {
+                "sticky": false,
+                "responsive": false,
+                "hover": false,
+                "dynamicContent": false
+              },
+              "component": {
+                "name": "divi/toggle",
+                "type": "field"
+              }
+            },
+            "showNextIfEmpty": {
+              "groupSlug": "contentEventSettings",
+              "priority": 31,
+              "render": true,
+              "subName": "showNextIfEmpty",
+              "label": "Show Next Period If Empty",
+              "description": "When no upcoming events are left in the selected period, show the following period instead (e.g. next year in December), with a short note.",
               "features": {
                 "sticky": false,
                 "responsive": false,

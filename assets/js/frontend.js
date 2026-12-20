@@ -10,12 +10,22 @@
   const NO_EVENTS = I18N.noEvents || {};
 
   // Mirrors dcsve_no_events_key() in divi-csv-events.php.
-  function noEventsHtml(period, config) {
+  function noEventsText(period, config) {
     let key = period;
     if (config.showPast && period !== 'all') key = 'past';
     else if (period !== 'all' && (parseInt(config.periodCount, 10) || 1) > 1) key = 'range';
-    const text = NO_EVENTS[key] || NO_EVENTS.range || 'Im gewählten Zeitraum stehen keine weiteren Termine an.';
-    return '<div class="dcsve_csv_events__no-events">' + text + '</div>';
+    return NO_EVENTS[key] || NO_EVENTS.range || 'Im gewählten Zeitraum stehen keine weiteren Termine an.';
+  }
+
+  function noEventsHtml(period, config) {
+    return '<div class="dcsve_csv_events__no-events">' + noEventsText(period, config) + '</div>';
+  }
+
+  // "In diesem Jahr stehen keine weiteren Termine an. Vorschau auf 2027:" (mirrors RenderCallbackTrait).
+  function nextNoteText(period, config) {
+    const tpl = I18N.nextPreview || 'Vorschau auf %s:';
+    // The server's date (site time zone), so the note matches the events the server filtered.
+    return noEventsText(period, config) + ' ' + tpl.replace('%s', periodLabel(period, config.periodCount || 1, config.today || isoDate(new Date())));
   }
 
   // ─── Init ───
@@ -33,6 +43,7 @@
     wrap._dcsveConfig = config;
     wrap._dcsveCurrentView = config.fixedView || 'list';
     wrap._dcsvePeriod = config.period || 'year';
+    wrap._dcsveNote = config.nextNote || '';
     wrap._dcsveEvents = initialEvents(wrap, config);
 
     // Period filter buttons.
@@ -86,7 +97,10 @@
     let data = [];
     try { data = JSON.parse(dataEl.textContent) || []; } catch (e) { return []; }
     if (config.sourceMode === 'paste') {
-      return filterEvents(data, config.period || 'year', config.periodCount || 1, !!config.showPast, config.count || 0);
+      const period = config.period || 'year';
+      const events = filterEvents(data, period, config.periodCount || 1, !!config.showPast, config.count || 0, 0);
+      if (events.length || !wantsNext(config, period)) return events;
+      return filterEvents(data, period, config.periodCount || 1, !!config.showPast, config.count || 0, 1);
     }
     return data;
   }
@@ -102,7 +116,12 @@
     if (config.sourceMode === 'paste') {
       let all = [];
       try { all = JSON.parse(dataEl.textContent) || []; } catch (e) { return; }
-      const events = filterEvents(all, period, config.periodCount || 1, !!config.showPast, config.count || 0);
+      let events = filterEvents(all, period, config.periodCount || 1, !!config.showPast, config.count || 0, 0);
+      wrap._dcsveNote = '';
+      if (!events.length && wantsNext(config, period)) {
+        events = filterEvents(all, period, config.periodCount || 1, !!config.showPast, config.count || 0, 1);
+        if (events.length) wrap._dcsveNote = nextNoteText(period, config);
+      }
       wrap._dcsveEvents = events;
       renderAllViews(wrap, events, config);
       switchView(wrap, wrap._dcsveCurrentView);
@@ -112,20 +131,33 @@
     const csvUrl = config.csvUrl || '';
     if (!csvUrl) return;
 
-    const params = new URLSearchParams({
-      csv_url:      csvUrl,
-      period:       period,
-      period_count: String(config.periodCount || 1),
-      count:        String(config.count || 0),
-      show_past:    config.showPast ? '1' : '0',
-    });
+    const load = function (offset) {
+      const params = new URLSearchParams({
+        csv_url:       csvUrl,
+        period:        period,
+        period_count:  String(config.periodCount || 1),
+        count:         String(config.count || 0),
+        show_past:     config.showPast ? '1' : '0',
+        period_offset: String(offset),
+      });
+      return fetch((window.dcsveRestUrl || '/wp-json/') + 'divi-csv-events/v1/events?' + params.toString())
+        .then(function (res) { return res.json(); })
+        .then(function (events) { return Array.isArray(events) ? events : []; });
+    };
 
-    const restUrl = (window.dcsveRestUrl || '/wp-json/') + 'divi-csv-events/v1/events?' + params.toString();
+    // Only the latest click may render: an older, slower chain must not overwrite it.
+    const ticket = (wrap._dcsveTicket || 0) + 1;
+    wrap._dcsveTicket = ticket;
 
-    fetch(restUrl)
-      .then(function (res) { return res.json(); })
+    load(0)
       .then(function (events) {
-        if (!Array.isArray(events)) events = [];
+        if (events.length || !wantsNext(config, period)) return { events: events, note: '' };
+        return load(1).then(function (next) { return { events: next, note: next.length ? nextNoteText(period, config) : '' }; });
+      })
+      .then(function (res) {
+        if (wrap._dcsveTicket !== ticket) return;
+        const events = res.events;
+        wrap._dcsveNote = res.note;
         wrap._dcsveEvents = events;
         renderAllViews(wrap, events, config);
         switchView(wrap, wrap._dcsveCurrentView);
@@ -142,44 +174,64 @@
     return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
   }
 
-  function lastDayOfMonth(year, month) {
-    return isoDate(new Date(year, month, 0));
-  }
-
   function lastDay(e) {
     return e.end_date || e.date;
   }
 
-  function filterEvents(events, period, periodCount, showPast, count) {
-    const now = new Date();
-    const today = isoDate(now);
-    const year = now.getFullYear();
-    const month = now.getMonth() + 1;
+  function wantsNext(config, period) {
+    return !!config.nextIfEmpty && period !== 'all';
+  }
+
+  // Mirrors CsvParser::period_window(): the current period (offset 0) or the following one (offset 1).
+  function periodWindow(period, periodCount, offset, todayIso) {
     const n = Math.max(1, parseInt(periodCount, 10) || 1);
+    const shift = Math.max(0, offset || 0) * n;
+    const p = todayIso.split('-').map(Number), year = p[0], month = p[1], day = p[2];
+    if (period === 'week') {
+      const t = new Date(year, month - 1, day);
+      const dow = t.getDay() === 0 ? 7 : t.getDay();
+      const monday = new Date(year, month - 1, day - (dow - 1) + shift * 7);
+      return [isoDate(monday), isoDate(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + n * 7 - 1))];
+    }
+    if (period === 'month' || period === 'quarter') {
+      const firstMonth = period === 'month' ? month + shift : Math.floor((month - 1) / 3) * 3 + 1 + shift * 3;
+      const len = period === 'month' ? n : n * 3;
+      const first = new Date(year, firstMonth - 1, 1);
+      const last = new Date(year, firstMonth - 1 + len, 0);
+      return [isoDate(first), isoDate(last)];
+    }
+    return [(year + shift) + '-01-01', (year + shift + n - 1) + '-12-31'];
+  }
+
+  // Mirrors CsvParser::period_label(): "2027", "Januar 2027", "Q1 2027", "4. bis 10. Januar 2027".
+  function periodLabel(period, periodCount, todayIso) {
+    const w = periodWindow(period, periodCount, 1, todayIso);
+    const n = Math.max(1, parseInt(periodCount, 10) || 1);
+    const range = function (a, b) { return (I18N.range || '%1$s bis %2$s').replace('%1$s', a).replace('%2$s', b); };
+    const y = function (d) { return d.slice(0, 4); };
+    const m = function (d) { return MONTHS[parseInt(d.slice(5, 7), 10) - 1]; };
+    const dd = function (d) { return parseInt(d.slice(8, 10), 10) + '.'; };
+    if (period === 'month') return n === 1 ? m(w[0]) + ' ' + y(w[0]) : range(m(w[0]) + ' ' + y(w[0]), m(w[1]) + ' ' + y(w[1]));
+    if (period === 'quarter') {
+      const q = function (d) { return 'Q' + (Math.floor((parseInt(d.slice(5, 7), 10) - 1) / 3) + 1) + ' ' + y(d); };
+      return n === 1 ? q(w[0]) : range(q(w[0]), q(w[1]));
+    }
+    if (period === 'week') {
+      if (y(w[0]) !== y(w[1])) return range(dd(w[0]) + ' ' + m(w[0]) + ' ' + y(w[0]), dd(w[1]) + ' ' + m(w[1]) + ' ' + y(w[1]));
+      if (w[0].slice(5, 7) !== w[1].slice(5, 7)) return range(dd(w[0]) + ' ' + m(w[0]), dd(w[1]) + ' ' + m(w[1]) + ' ' + y(w[1]));
+      return range(dd(w[0]), dd(w[1]) + ' ' + m(w[1]) + ' ' + y(w[1]));
+    }
+    return n === 1 ? y(w[0]) : range(y(w[0]), y(w[1]));
+  }
+
+  function filterEvents(events, period, periodCount, showPast, count, offset) {
+    const today = isoDate(new Date());
 
     let result = showPast ? events.slice() : events.filter(function (e) { return lastDay(e) >= today; });
 
     if (period !== 'all') {
-      let startDate, endDate;
-      if (period === 'week') {
-        const dow = now.getDay() === 0 ? 7 : now.getDay();
-        const monday = new Date(year, month - 1, now.getDate() - (dow - 1));
-        const end = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + n * 7 - 1);
-        startDate = isoDate(monday);
-        endDate = isoDate(end);
-      } else if (period === 'month') {
-        startDate = isoDate(new Date(year, month - 1, 1));
-        const endMonth = month + n - 1;
-        endDate = lastDayOfMonth(year + Math.floor((endMonth - 1) / 12), ((endMonth - 1) % 12) + 1);
-      } else if (period === 'quarter') {
-        const qStart = Math.floor((month - 1) / 3) * 3 + 1;
-        const qEnd = qStart + n * 3 - 1;
-        startDate = isoDate(new Date(year, qStart - 1, 1));
-        endDate = lastDayOfMonth(year + Math.floor((qEnd - 1) / 12), ((qEnd - 1) % 12) + 1);
-      } else {
-        startDate = year + '-01-01';
-        endDate = (year + n - 1) + '-12-31';
-      }
+      const w = periodWindow(period, periodCount, offset || 0, today);
+      const startDate = w[0], endDate = w[1];
       const effectiveStart = showPast ? startDate : (startDate > today ? startDate : today);
       result = result.filter(function (e) { return lastDay(e) >= effectiveStart && e.date <= endDate; });
     }
@@ -408,7 +460,7 @@
     const defaultView = wrap._dcsveCurrentView || fixedView || 'list';
     const d = displayFlags(config, wrap._dcsvePeriod || config.period || 'year');
 
-    let html = '';
+    let html = (wrap._dcsveNote && events.length) ? '<div class="dcsve_csv_events__no-events dcsve_csv_events__next-note">' + esc(wrap._dcsveNote) + '</div>' : '';
     for (let i = 0; i < views.length; i++) {
       const v = views[i];
       const display = (v === defaultView) ? '' : ' style="display:none"';
@@ -461,7 +513,7 @@
 
   // Builds the standalone print document for the events currently shown.
   // Past events are always dropped, link buttons are hidden, the view comes from config.printView.
-  function buildPrintDocument(config, events, period, stylesheetHref) {
+  function buildPrintDocument(config, events, period, stylesheetHref, note) {
     const today = isoDate(new Date());
     const upcoming = (events || []).filter(function (e) { return lastDay(e) >= today; });
     // Print always drops past events, so its empty text is the one for upcoming events.
@@ -488,6 +540,7 @@
     const periods = I18N.periods || {};
     const metaParts = [];
     if (periods[period]) metaParts.push(periods[period]);
+    if (note) metaParts.push(note);
     metaParts.push((I18N.printedOn || 'Stand: %s').replace('%s', fmtToday()));
     const title = config.heading || '';
     const stackedClass = d.stacked ? ' dcsve_csv_events--date-stacked' : '';
@@ -508,7 +561,7 @@
 
   function printEvents(wrap) {
     const link = document.getElementById('divi-csv-events-bundle-style-css');
-    const html = buildPrintDocument(wrap._dcsveConfig || {}, wrap._dcsveEvents || [], wrap._dcsvePeriod, link ? link.href : '');
+    const html = buildPrintDocument(wrap._dcsveConfig || {}, wrap._dcsveEvents || [], wrap._dcsvePeriod, link ? link.href : '', wrap._dcsveNote || '');
     const win = window.open('', '_blank');
     if (!win) return;
     win.document.open();

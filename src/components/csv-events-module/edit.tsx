@@ -38,6 +38,46 @@ function noEventsText(period: string, periodCount: number, showPast: boolean): s
   return messages[key] || messages.range;
 }
 
+const isoDate = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// Mirrors CsvParser::period_window() / period_label() (and frontend.js): the following period's name.
+function nextPeriodLabel(period: string, periodCount: number): string {
+  const n = Math.max(1, periodCount || 1);
+  const t = new Date();
+  const year = t.getFullYear(), month = t.getMonth() + 1;
+  let start: string, end: string;
+  if (period === 'week') {
+    const dow = t.getDay() === 0 ? 7 : t.getDay();
+    const monday = new Date(year, month - 1, t.getDate() - (dow - 1) + n * 7);
+    start = isoDate(monday);
+    end = isoDate(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + n * 7 - 1));
+  } else if (period === 'month' || period === 'quarter') {
+    const firstMonth = period === 'month' ? month + n : Math.floor((month - 1) / 3) * 3 + 1 + n * 3;
+    const len = period === 'month' ? n : n * 3;
+    start = isoDate(new Date(year, firstMonth - 1, 1));
+    end = isoDate(new Date(year, firstMonth - 1 + len, 0));
+  } else {
+    start = `${year + n}-01-01`;
+    end = `${year + 2 * n - 1}-12-31`;
+  }
+  const months = getMonthsLong();
+  const range = (a: string, b: string) => __('%1$s bis %2$s', 'divi-csv-events').replace('%1$s', a).replace('%2$s', b);
+  const y = (d: string) => d.slice(0, 4);
+  const m = (d: string) => months[parseInt(d.slice(5, 7), 10)];
+  const dd = (d: string) => `${parseInt(d.slice(8, 10), 10)}.`;
+  if (period === 'month') return n === 1 ? `${m(start)} ${y(start)}` : range(`${m(start)} ${y(start)}`, `${m(end)} ${y(end)}`);
+  if (period === 'quarter') {
+    const q = (d: string) => `Q${Math.floor((parseInt(d.slice(5, 7), 10) - 1) / 3) + 1} ${y(d)}`;
+    return n === 1 ? q(start) : range(q(start), q(end));
+  }
+  if (period === 'week') {
+    if (y(start) !== y(end)) return range(`${dd(start)} ${m(start)} ${y(start)}`, `${dd(end)} ${m(end)} ${y(end)}`);
+    if (start.slice(5, 7) !== end.slice(5, 7)) return range(`${dd(start)} ${m(start)}`, `${dd(end)} ${m(end)} ${y(end)}`);
+    return range(dd(start), `${dd(end)} ${m(end)} ${y(end)}`);
+  }
+  return n === 1 ? y(start) : range(y(start), y(end));
+}
+
 function formatTime(e: CsvEvent): string {
   const start = e.start_time || '';
   const end   = e.end_time   || '';
@@ -333,6 +373,7 @@ export const CsvEventsModuleEdit = (props: CsvEventsModuleEditProps): ReactEleme
   const [events, setEvents] = useState<CsvEvent[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [nextNote, setNextNote] = useState('');
 
   // Helper: check if a toggle value is "on".
   const isOn = (val: string | boolean | undefined | null, defaultVal = true): boolean => {
@@ -350,6 +391,7 @@ export const CsvEventsModuleEdit = (props: CsvEventsModuleEditProps): ReactEleme
   const periodCount = parseInt(settings.periodCount || '1', 10);
   const count       = parseInt(settings.count || '0', 10);
   const showPast    = isOn(settings.showPast, false);
+  const nextIfEmpty = isOn(settings.showNextIfEmpty, false);
   const view        = settings.view || '';
   const showFilter  = isOn(settings.showFilter, true);
   const showViewSwitcher = isOn(settings.showViewSwitcher, true);
@@ -396,7 +438,8 @@ export const CsvEventsModuleEdit = (props: CsvEventsModuleEditProps): ReactEleme
         fetchAbortRef.current.abort();
       }
 
-      fetchAbortRef.current = new AbortController();
+      const controller = new AbortController();
+      fetchAbortRef.current = controller;
       setLoading(true);
       setError('');
 
@@ -406,11 +449,13 @@ export const CsvEventsModuleEdit = (props: CsvEventsModuleEditProps): ReactEleme
 
       const baseUrl = wpApiSettings.root + 'divi-csv-events/v1/events';
 
+      const request = (offset: number): Promise<any> => {
       const filterPayload = {
         period,
-        period_count: String(periodCount),
-        count:        String(count),
-        show_past:    showPast ? 'true' : 'false',
+        period_count:  String(periodCount),
+        count:         String(count),
+        show_past:     showPast ? 'true' : 'false',
+        period_offset: String(offset),
       };
 
       let requestInit: RequestInit;
@@ -428,7 +473,7 @@ export const CsvEventsModuleEdit = (props: CsvEventsModuleEditProps): ReactEleme
             csv_content: csvContent,
             ...filterPayload,
           }),
-          signal: fetchAbortRef.current.signal,
+          signal: controller.signal,
         };
       } else {
         const params = new URLSearchParams({
@@ -439,22 +484,40 @@ export const CsvEventsModuleEdit = (props: CsvEventsModuleEditProps): ReactEleme
         requestInit = {
           method: 'GET',
           headers: { 'X-WP-Nonce': wpApiSettings.nonce || '' },
-          signal: fetchAbortRef.current.signal,
+          signal: controller.signal,
         };
       }
 
-      fetch(url, requestInit)
+      return fetch(url, requestInit)
         .then(res => res.json().then(data => {
           if (!res.ok && data?.error) throw new Error(data.error);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return data;
-        }))
+        }));
+      };
+
+      request(0)
         .then(data => {
+          // Nothing left in this period: preview the following one, like the frontend.
+          if (nextIfEmpty && period !== 'all' && Array.isArray(data) && data.length === 0) {
+            // A failing second request must not turn an empty period into a CSV error.
+            return request(1)
+              .then(next => ({ data: next, next: Array.isArray(next) && next.length > 0 }))
+              .catch(err => {
+                if (err.name === 'AbortError') throw err;
+                return { data, next: false };
+              });
+          }
+          return { data, next: false };
+        })
+        .then(({ data, next }) => {
           if (data && data.error) {
             setError(data.error);
             setEvents([]);
+            setNextNote('');
           } else {
             setEvents(Array.isArray(data) ? data : []);
+            setNextNote(next ? `${noEventsText(period, periodCount, showPast)} ${__('Vorschau auf %s:', 'divi-csv-events').replace('%s', nextPeriodLabel(period, periodCount))}` : '');
             setError('');
           }
           setLoading(false);
@@ -473,7 +536,7 @@ export const CsvEventsModuleEdit = (props: CsvEventsModuleEditProps): ReactEleme
         fetchAbortRef.current.abort();
       }
     };
-  }, [sourceMode, csvSrc, csvContent, period, periodCount, count, showPast]);
+  }, [sourceMode, csvSrc, csvContent, period, periodCount, count, showPast, nextIfEmpty]);
 
   // Determine which view to show.
   const currentView = view || 'list';
@@ -575,6 +638,9 @@ export const CsvEventsModuleEdit = (props: CsvEventsModuleEditProps): ReactEleme
             <div className="dcsve_csv_events__no-events">{noEventsText(period, periodCount, showPast)}</div>
           )}
 
+          {!loading && events.length > 0 && nextNote && (
+            <div className="dcsve_csv_events__no-events dcsve_csv_events__next-note">{nextNote}</div>
+          )}
           {!loading && events.length > 0 && renderView()}
         </div>
         {(printBottom || showSubscribe) && (

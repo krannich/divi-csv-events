@@ -58,6 +58,7 @@
           "periodCount": "1",
           "count": "0",
           "showPast": "off",
+          "showNextIfEmpty": "off",
           "view": "list",
           "showFilter": "on",
           "showViewSwitcher": "on",

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Projekt
 
-**Divi CSV Events** (Plugin-Slug `divi-csv-events`, aktuell v1.9.1): ein Divi 5 Custom Module, das Termine aus einer CSV-Datei (oder eingefügtem CSV-Text) in vier Ansichten (Liste, Kacheln, Tabelle, Slider) mit Zeitraum-Filter rendert, optional Schema.org-JSON-LD ausgibt, ein Kalender-Abo (iCal/Google) und Links auf einzelne Termine (`/termin/<key>/`, im Divi-Dialog wählbar) anbietet. Kein Custom Post Type, keine DB-Tabelle, keine externen Requests. Hintergrund, Marketplace-Positionierung und Roadmap stehen in `PROJECT_CONTEXT.md`; Design-Specs und Implementierungspläne der Features unter `docs/superpowers/`.
+**Divi CSV Events** (Plugin-Slug `divi-csv-events`, aktuell v1.10.0): ein Divi 5 Custom Module, das Termine aus einer CSV-Datei (oder eingefügtem CSV-Text) in vier Ansichten (Liste, Kacheln, Tabelle, Slider) mit Zeitraum-Filter rendert, optional Schema.org-JSON-LD ausgibt, ein Kalender-Abo (iCal/Google) und Links auf einzelne Termine (`/termin/<key>/`, im Divi-Dialog wählbar) anbietet. Kein Custom Post Type, keine DB-Tabelle, keine externen Requests. Hintergrund, Marketplace-Positionierung und Roadmap stehen in `PROJECT_CONTEXT.md`; Design-Specs und Implementierungspläne der Features unter `docs/superpowers/`.
 
 Der ursprüngliche Shortcode-Prototyp liegt in `reference/vereinskalender.php` (mit `reference/termine.csv`). Er ist vollständig ins Modul überführt und dient nur noch als Nachschlagewerk.
 
@@ -44,7 +44,7 @@ vendor/bin/phpunit tests/phpunit/unit/SchemaBuilderTest.php          # eine Test
 
 Das Modul existiert zweimal, einmal in PHP fürs Frontend und einmal in React für den Visual Builder. Beide teilen sich `module.json` (Attribute, Settings-Felder, CSS-Selektoren) und dieselben CSS-Klassen (`dcsve_csv_events__*`, gestylt in `module.scss`). Die vier View-Renderer existieren sogar **dreimal**: in `RenderCallbackTrait.php` (Server-HTML), in `edit.tsx` (React-Preview) und in `assets/js/frontend.js` (Client-Rerender nach Filterklick). Wer Markup einer View ändert, muss alle drei Stellen anfassen. Dasselbe gilt für den Leer-Hinweis je Zeitraum (`dcsve_no_events_key()`/`dcsve_no_events_messages()` in `divi-csv-events.php`, `noEventsHtml` in `frontend.js`, `noEventsText` in `edit.tsx`).
 
-- `includes/CsvParser.php`: einziger Ort mit Parsing-, Cache- (Transient 5 Min) und Filterlogik, gemeinsam für REST und Frontend.
+- `includes/CsvParser.php`: einziger Ort mit Parsing-, Cache- (Transient 5 Min) und Filterlogik, gemeinsam für REST und Frontend. Zeitfenster über `period_window()` (Versatz 0 = aktueller, 1 = folgender Zeitraum), Name des Folgezeitraums über `period_label()`; beides in `frontend.js` (`periodWindow`, `periodLabel`) und `edit.tsx` (`nextPeriodLabel`) gespiegelt. Schalter `showNextIfEmpty` (1.10.0): ist der Zeitraum leer, zeigen alle drei Renderer den folgenden mit Hinweiszeile „… Vorschau auf 2027:“ (`dcsve_csv_events__next-note`); REST-Parameter `period_offset` (0/1).
 - `modules/CsvEventsModule/CsvEventsModuleTrait/RenderCallbackTrait.php`: Frontend-HTML, rendert bei aktivem View-Switcher alle vier Views vor, hängt `.dcsve-data`/`.dcsve-config`/Schema-Script-Tags an.
 - `assets/js/frontend.js`: Vanilla JS für View-Switch, Period-Filter (File-Mode per REST, Paste-Mode clientseitig), Slider, Druckansicht.
 - `src/components/csv-events-module/edit.tsx`: Builder-Preview, holt Events per REST (GET File-Mode, POST mit Nonce im Paste-Mode).

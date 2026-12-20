@@ -41,6 +41,7 @@ export interface EventSettingsValue {
   periodCount?: string;
   count?: string;
   showPast?: string;
+  showNextIfEmpty?: string;
   view?: string;
   showFilter?: string;
   showViewSwitcher?: string;

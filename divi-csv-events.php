@@ -3,7 +3,7 @@
 Plugin Name: Divi CSV Events
 Plugin URI:  https://github.com/krannich/divi-csv-events
 Description: Display events from a CSV file in four views (list, cards, table, slider) with period filters. Built for Divi 5.
-Version:     1.9.1
+Version:     1.10.0
 Author:      DiviSimpleEventList
 Author URI:
 License:     GPL2
@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'DCSVE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'DCSVE_URL', plugin_dir_url( __FILE__ ) );
 define( 'DCSVE_JSON_PATH', DCSVE_PATH . 'modules-json/' );
-define( 'DCSVE_VERSION', '1.9.1' );
+define( 'DCSVE_VERSION', '1.10.0' );
 
 /**
  * Requires Autoloader.
@@ -153,6 +153,18 @@ function dcsve_no_events_messages() {
 }
 
 /**
+ * Month names, index 1-12 (same source strings as the month headings).
+ */
+function dcsve_month_names() {
+	return [
+		1 => __( 'Januar', 'divi-csv-events' ), __( 'Februar', 'divi-csv-events' ), __( 'März', 'divi-csv-events' ),
+		__( 'April', 'divi-csv-events' ), __( 'Mai', 'divi-csv-events' ), __( 'Juni', 'divi-csv-events' ),
+		__( 'Juli', 'divi-csv-events' ), __( 'August', 'divi-csv-events' ), __( 'September', 'divi-csv-events' ),
+		__( 'Oktober', 'divi-csv-events' ), __( 'November', 'divi-csv-events' ), __( 'Dezember', 'divi-csv-events' ),
+	];
+}
+
+/**
  * Which no-events message fits. Mirrored in frontend.js (noEventsHtml) and edit.tsx.
  * "This week" only fits a single period; several periods or shown past events get a neutral text.
  */
@@ -186,6 +198,10 @@ function dcsve_frontend_i18n() {
 		'print'       => __( 'Drucken', 'divi-csv-events' ),
 		/* translators: %s is a date */
 		'printedOn'   => __( 'Stand: %s', 'divi-csv-events' ),
+		/* translators: %s: the following period, e.g. "2027", "Januar 2027", "Q1 2027" */
+		'nextPreview' => __( 'Vorschau auf %s:', 'divi-csv-events' ),
+		/* translators: range, e.g. "4. bis 10. Januar 2027"; %1$s start, %2$s end */
+		'range'       => __( '%1$s bis %2$s', 'divi-csv-events' ),
 		'periods'     => [
 			'week'    => __( 'Woche', 'divi-csv-events' ),
 			'month'   => __( 'Monat', 'divi-csv-events' ),
